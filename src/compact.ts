@@ -208,6 +208,9 @@ const VERB_HINTS: [RegExp, string][] = [
     [/^evenement/, 'event'], [/^boutique|^produit/, 'shop'], [/^tunnel/, 'funnel'], [/^lien/, 'link'],
     [/^attente/, 'pending'], [/^abonne/, 'subscription'], [/^prix|^tarif/, 'price'],
     [/^offre|^upsell|^seance/, 'upsell'],
+    [/^chapitre|^module|^lecon/, 'chapter'], [/^ensemble|^section|^partie/, 'section'], [/^fichier|^ressource|^pdf/, 'file'],
+    [/^police|^typo|^font/, 'font'], [/^ordre|^reordon|^deplac/, 'reorder'], [/^dupliqu|^copi/, 'duplicate'],
+    [/^mise|^format|^gras|^encadre/, 'format'], [/^video/, 'video'], [/^heberg|^upload|^televers|^envo/, 'fetch'],[/^plan|^sommaire|^contenu/, 'content'],
 ];
 
 /** Mots trop courants pour departager les actions. */

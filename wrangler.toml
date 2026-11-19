@@ -1,0 +1,24 @@
+# MCP ConnectXLab en ligne (Cloudflare Worker).
+# Deployer : npm run remote:deploy   (wrangler login la premiere fois)
+name = "connectxlab-mcp"
+main = "src/remote/worker.ts"
+compatibility_date = "2025-09-01"
+# AsyncLocalStorage (jeton par requete) et quelques modules Node utilises par axios.
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+XLAB_API_URL = "https://v1.connectxlab.io/api/v1"
+RESOURCE_URL = "https://mcp.connectxlab.io/mcp"
+AUTH_SERVER_URL = "https://v1.connectxlab.io"
+ALLOWED_HOSTS = "mcp.connectxlab.io"
+DOCS_URL = "https://connectxlab.io"
+ENVIRONMENT = "production"
+# SLACK_WEBHOOK_URL : secret, a poser avec `npx wrangler secret put SLACK_WEBHOOK_URL` (facultatif).
+
+# Domaine personnalise : a decommenter au premier deploiement, ou a ajouter
+# dans le tableau de bord (Workers > connectxlab-mcp > Domaines et routes).
+# Ne pas creer d'entree DNS « mcp » a la main avant : Cloudflare la cree.
+# routes = [
+#   { pattern = "mcp.connectxlab.io", custom_domain = true }
+# ]
