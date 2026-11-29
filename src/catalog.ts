@@ -101,6 +101,8 @@ import { setFunnelItemTool } from './tools/setFunnelItem.js';
 import { deleteFunnelItemTool } from './tools/deleteFunnelItem.js';
 import { getFunnelStatsTool } from './tools/getFunnelStats.js';
 import { getUpsellOfferTool } from './tools/getUpsellOffer.js';
+import { listCoachingProgramsTool, listCoachingWeeksTool, getCoachingWeekTool, saveCoachingWeekTool, importCoachingWeekTool, scheduleCoachingWeekTool, detectCoachingLoadsTool } from './tools/coaching.js';
+import { createCoachingProgramTool, updateCoachingProgramTool, deleteCoachingProgramTool, getCoachingAudienceTool, setCoachingAudienceTool, listCoachingLabMembersTool, listCoachingAthletesTool, getCoachingAthleteTool, duplicateCoachingWeekTool, swapCoachingWeeksTool, deleteCoachingWeekTool, unscheduleCoachingWeekTool, listCoachingTestsTool, createCoachingTestTool, updateCoachingTestTool, deleteCoachingTestTool, updateCoachingComparisonTool } from './tools/coachingManage.js';
 import { updateUpsellOfferTool } from './tools/updateUpsellOffer.js';
 import { getUpsellStatsTool } from './tools/getUpsellStats.js';
 import { getProductAffiliationConfigTool } from './tools/getProductAffiliationConfig.js';
@@ -331,6 +333,31 @@ const tools = [
     getUpsellOfferTool,
     updateUpsellOfferTool,
     getUpsellStatsTool,
+    // Programmes de coaching (programmations, semaines, charges en %)
+    listCoachingProgramsTool,
+    listCoachingWeeksTool,
+    getCoachingWeekTool,
+    saveCoachingWeekTool,
+    importCoachingWeekTool,
+    scheduleCoachingWeekTool,
+    detectCoachingLoadsTool,
+    createCoachingProgramTool,
+    updateCoachingProgramTool,
+    deleteCoachingProgramTool,
+    getCoachingAudienceTool,
+    setCoachingAudienceTool,
+    listCoachingLabMembersTool,
+    listCoachingAthletesTool,
+    getCoachingAthleteTool,
+    duplicateCoachingWeekTool,
+    swapCoachingWeeksTool,
+    deleteCoachingWeekTool,
+    unscheduleCoachingWeekTool,
+    listCoachingTestsTool,
+    createCoachingTestTool,
+    updateCoachingTestTool,
+    deleteCoachingTestTool,
+    updateCoachingComparisonTool,
     // Affiliation (par-produit + lab-level)
     getProductAffiliationConfigTool,
     updateProductAffiliationConfigTool,

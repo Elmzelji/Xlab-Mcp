@@ -32,7 +32,7 @@ const DEFAULT_LIMIT = 20;
 
 /** Actions qui suppriment, retirent ou envoient quelque chose : accord explicite de l'utilisateur. */
 const SENSITIVE_PREFIXES = ['delete_', 'ban_', 'kick_', 'reject_', 'send_', 'revoke_', 'clear_', 'demote_', 'stop_', 'unpublish_'];
-const SENSITIVE_TOOLS = new Set(['update_slug', 'schedule_newsletter_edition', 'set_current_subscription_price', 'publish_podcast_episode']);
+const SENSITIVE_TOOLS = new Set(['update_slug', 'schedule_newsletter_edition', 'set_current_subscription_price', 'publish_podcast_episode', 'schedule_coaching_week', 'set_coaching_audience']);
 
 export function isSensitive(name: string): boolean {
     return SENSITIVE_TOOLS.has(name) || SENSITIVE_PREFIXES.some(prefix => name.startsWith(prefix));
@@ -208,6 +208,8 @@ const VERB_HINTS: [RegExp, string][] = [
     [/^evenement/, 'event'], [/^boutique|^produit/, 'shop'], [/^tunnel/, 'funnel'], [/^lien/, 'link'],
     [/^attente/, 'pending'], [/^abonne/, 'subscription'], [/^prix|^tarif/, 'price'],
     [/^offre|^upsell|^seance/, 'upsell'],
+    [/^programmation|^coach|^entrain|^athlet|^seance|^semaine|^charge|^wod/, 'coaching'],
+    [/^invit|^retir|^acces|^cibl/, 'audience'], [/^import|^colle/, 'import'], [/^detect|^repere|^pourcent/, 'detect'], [/^ecri|^rempli|^enregistr/, 'save'],
     [/^chapitre|^module|^lecon/, 'chapter'], [/^ensemble|^section|^partie/, 'section'], [/^fichier|^ressource|^pdf/, 'file'],
     [/^police|^typo|^font/, 'font'], [/^ordre|^reordon|^deplac/, 'reorder'], [/^dupliqu|^copi/, 'duplicate'],
     [/^mise|^format|^gras|^encadre/, 'format'], [/^video/, 'video'], [/^heberg|^upload|^televers|^envo/, 'fetch'],[/^plan|^sommaire|^contenu/, 'content'],
