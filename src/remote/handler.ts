@@ -7,6 +7,7 @@ import { requestContext } from '../http.js';
 import { alertOps, type Ops } from './alert.js';
 import { remoteConfig, type RemoteConfig, type RemoteEnv } from './config.js';
 import { gate } from './gate.js';
+import { healthPage, wantsHtml } from './healthPage.js';
 import { challenge, checkToken, isMetadataPath, protectedResourceResponse, unauthorized } from './oauth.js';
 
 /** Plus grosse reponse rendue : evite qu'une page enorme noie le contexte de l'assistant. */
@@ -141,6 +142,8 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
     const url = new URL(req.url);
 
     if (url.pathname === '/health') {
+        // Navigateur : page d'état lisible ; outils automatiques : JSON inchangé.
+        if (wantsHtml(req)) return healthPage(req, { version: cfg.serverVersion, tools: catalog.length, connectUrl: cfg.resourceUrl });
         return new Response(JSON.stringify({ ok: true, service: 'connectxlab-mcp', version: cfg.serverVersion }), {
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         });
