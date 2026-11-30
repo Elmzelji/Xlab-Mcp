@@ -4,6 +4,9 @@
  * navigateur (Accept: text/html), jamais avec ?format=json.
  */
 
+/** Logo XLab (le favicon de l'app). */
+const LOGO = 'https://connectxlab.io/favicon.png?v=4';
+
 type Lang = 'fr' | 'en';
 
 const TEXT: Record<Lang, Record<string, string>> = {
@@ -68,6 +71,7 @@ export function healthPage(req: Request, info: { version: string; tools: number;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${escape(t.title)}</title>
+<link rel="icon" type="image/png" href="${LOGO}">
 <style>
   :root { --bg:#F5F6F9; --card:#FFFFFF; --text:#1B1D29; --muted:#6B7083; --line:#ECEEF3; --accent:#18B3C7; --ok:#16A34A; --ok-soft:#E8F7EE; }
   * { box-sizing:border-box; }
@@ -77,7 +81,8 @@ export function healthPage(req: Request, info: { version: string; tools: number;
   main { width:100%; max-width:520px; }
   .card { background:var(--card); border-radius:16px; box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(27,29,41,.06); overflow:hidden; }
   header { padding:24px 24px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; }
-  .logo { width:44px; height:44px; border-radius:12px; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; flex-shrink:0; }
+  .logo { width:44px; height:44px; border-radius:12px; background:var(--bg); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .logo img { width:30px; height:30px; display:block; }
   h1 { margin:0; font-size:18px; line-height:1.3; }
   .sub { margin:2px 0 0; color:var(--muted); font-size:13px; }
   .status { margin:20px 24px 0; padding:14px 16px; border-radius:12px; background:var(--ok-soft); display:flex; align-items:center; gap:12px; }
@@ -106,7 +111,7 @@ export function healthPage(req: Request, info: { version: string; tools: number;
 <main>
   <div class="card">
     <header>
-      <div class="logo" aria-hidden="true">X</div>
+      <div class="logo" aria-hidden="true"><img src="${LOGO}" alt="" width="30" height="30"></div>
       <div>
         <h1>${escape(t.title)}</h1>
         <p class="sub">mcp.connectxlab.io</p>
