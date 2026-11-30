@@ -34,6 +34,8 @@ const blockSchema = z.object({
     content_by_level: z.record(z.string().max(20000)).optional(),
     coach_tips: z.string().max(4000).optional(),
     score_type: z.enum(SCORES).default('none'),
+    // Bloc test : le test du programme qu'il fait passer (list_coaching_tests).
+    test_id: z.number().int().positive().nullable().optional(),
     media: z.array(z.object({ url: z.string().url().optional(), video_id: z.number().int().optional(), label: z.string().max(120).optional() })).max(12).optional(),
 });
 const daySchema = z.object({
@@ -90,7 +92,7 @@ export const saveCoachingWeekTool = {
     name: 'save_coaching_week',
     description: "Écrit une semaine entière (remplace son contenu) : 7 jours (lundi d'abord), chacun avec un titre de séance facultatif, un mot du coach et ses blocs. "
         + "Un bloc : kind (warmup, strength, engine, run, test, recovery), title, content_all (texte ; « Bloc 1 : … » découpe en sous-blocs, « 55-60 % du 1RM OVH squat » donne les charges), "
-        + "ou mode levels + content_by_level {debutant, inter, expert}, coach_tips, score_type (none, time, weight, rounds, reps). "
+        + "ou mode levels + content_by_level {debutant, inter, expert}, coach_tips, score_type (none, time, weight, rounds, reps), test_id (bloc test : id du test du programme qu'il fait passer, voir list_coaching_tests). "
         + "Garder l'id d'un bloc existant (get_coaching_week) pour le modifier sans perdre ses scores. Les charges en % sont lues tout de suite ; la semaine reste en brouillon tant qu'elle n'est pas programmée.",
     inputSchema: {
         type: 'object' as const,
@@ -120,6 +122,7 @@ export const saveCoachingWeekTool = {
                                     content_by_level: { type: 'object' },
                                     coach_tips: { type: 'string' },
                                     score_type: { type: 'string', enum: [...SCORES] },
+                                    test_id: { type: ['number', 'null'], description: 'Bloc test : id du test du programme (list_coaching_tests)' },
                                     media: { type: 'array', items: { type: 'object' } },
                                 },
                                 required: ['kind'],
