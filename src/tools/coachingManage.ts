@@ -35,6 +35,8 @@ const programFields = {
     goal_name: z.string().max(80).nullable(),
     goal_date: z.string().regex(DATE).nullable(),
     coach_name: z.string().max(60).nullable(),
+    // « Démarrage en 1 minute » : jusqu'à 5 records clés demandés aux nouveaux athlètes.
+    onboarding_records: z.array(z.object({ movement_key: z.string().max(40), reps: z.number().int().min(1).max(20).optional() })).max(5).nullable(),
     start_date: z.string().regex(DATE).nullable(),
     publish_weekday: z.number().int().min(0).max(6),
     publish_time: z.string().regex(TIME),
@@ -49,6 +51,10 @@ const programProps = {
     goal_name: { type: 'string', description: 'Objectif (ex. « Open 2027 »)' },
     goal_date: { type: 'string', description: 'Date de l\'objectif AAAA-MM-JJ' },
     coach_name: { type: 'string', description: 'Coach affiché aux membres (vide = aucun nom)' },
+    onboarding_records: {
+        type: 'array', items: { type: 'object', properties: { movement_key: { type: 'string' }, reps: { type: 'number' } }, required: ['movement_key'] },
+        description: "Démarrage en 1 minute : jusqu'à 5 records clés demandés aux nouveaux athlètes (clés de la bibliothèque, ex. back_squat ; reps 1 = 1RM). Vide ou null = choisis automatiquement (mouvements les plus utilisés par les charges en %, puis tests).",
+    },
     start_date: { type: 'string', description: 'Lundi de la semaine 1, AAAA-MM-JJ' },
     publish_weekday: { type: 'number', description: 'Jour habituel de publication (0 = lundi … 6 = dimanche)' },
     publish_time: { type: 'string', description: 'Heure habituelle de publication HH:MM' },
@@ -198,17 +204,25 @@ export const getCoachingAthleteTool = {
 
 export const duplicateCoachingWeekTool = {
     name: 'duplicate_coaching_week',
-    description: "Copie une semaine (from, par défaut la précédente) dans la semaine week, en brouillon : le contenu de week est remplacé. Refusé si week est déjà publiée.",
+    description: "Copie une semaine (from, par défaut la précédente) dans la semaine week, en brouillon : le contenu de week est remplacé. Refusé si week est déjà publiée. "
+        + "Jamais copiés : scores, notes, versions individuelles. Options : keep_media (vidéos et conseils, oui par défaut), keep_loads (charges en % et corrections du coach, oui), "
+        + "clear_wod_text (vide le texte des blocs Conditioning en gardant titre et type, non).",
     inputSchema: {
         type: 'object' as const,
-        properties: { lab: { type: 'string' }, program_id: programId, week: weekNum, from: { type: 'number', description: 'Semaine copiée (défaut : week - 1)' } },
+        properties: {
+            lab: { type: 'string' }, program_id: programId, week: weekNum, from: { type: 'number', description: 'Semaine copiée (défaut : week - 1)' },
+            keep_media: { type: 'boolean' }, keep_loads: { type: 'boolean' }, clear_wod_text: { type: 'boolean' },
+        },
         required: ['lab', 'program_id', 'week'],
         additionalProperties: false,
     },
-    zodSchema: z.object({ lab: z.string(), program_id: z.number().int().positive(), week: z.number().int().min(0).max(520), from: z.number().int().min(0).max(520).optional() }),
+    zodSchema: z.object({
+        lab: z.string(), program_id: z.number().int().positive(), week: z.number().int().min(0).max(520), from: z.number().int().min(0).max(520).optional(),
+        keep_media: z.boolean().optional(), keep_loads: z.boolean().optional(), clear_wod_text: z.boolean().optional(),
+    }),
     async handler(args: Record<string, unknown>) {
-        const p = this.zodSchema.parse(args);
-        return call(() => http.post(base(p.lab, `/programs/${p.program_id}/weeks/${p.week}/duplicate`), p.from === undefined ? {} : { from: p.from }));
+        const { lab, program_id, week, ...body } = this.zodSchema.parse(args);
+        return call(() => http.post(base(lab, `/programs/${program_id}/weeks/${week}/duplicate`), body));
     },
 };
 
