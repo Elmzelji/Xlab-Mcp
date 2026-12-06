@@ -104,6 +104,7 @@ import { getUpsellOfferTool } from './tools/getUpsellOffer.js';
 import { listCoachingProgramsTool, listCoachingWeeksTool, getCoachingWeekTool, saveCoachingWeekTool, importCoachingWeekTool, scheduleCoachingWeekTool, detectCoachingLoadsTool } from './tools/coaching.js';
 import { createCoachingProgramTool, updateCoachingProgramTool, deleteCoachingProgramTool, getCoachingAudienceTool, setCoachingAudienceTool, listCoachingLabMembersTool, listCoachingAthletesTool, getCoachingAthleteTool, duplicateCoachingWeekTool, swapCoachingWeeksTool, deleteCoachingWeekTool, unscheduleCoachingWeekTool, listCoachingTestsTool, createCoachingTestTool, updateCoachingTestTool, deleteCoachingTestTool, updateCoachingComparisonTool } from './tools/coachingManage.js';
 import { copyCoachingDayTool, listCoachingNotesTool, replyCoachingNoteTool, listCoachingMovementVideosTool, setCoachingMovementVideoTool } from './tools/coachingFeatures.js';
+import { listNutritionFollowsTool, startNutritionFollowTool, getNutritionIntakeTool, getNutritionPlanTool, saveNutritionPlanTool, sendNutritionPlanTool, listNutritionCheckinsTool, replyNutritionCheckinTool, addNutritionMeasuresTool, getNutritionDashboardTool } from './tools/nutrition.js';
 import { updateUpsellOfferTool } from './tools/updateUpsellOffer.js';
 import { getUpsellStatsTool } from './tools/getUpsellStats.js';
 import { getProductAffiliationConfigTool } from './tools/getProductAffiliationConfig.js';
@@ -364,6 +365,17 @@ const tools = [
     replyCoachingNoteTool,
     listCoachingMovementVideosTool,
     setCoachingMovementVideoTool,
+    // Suivi nutrition (plug-in coaching)
+    listNutritionFollowsTool,
+    startNutritionFollowTool,
+    getNutritionIntakeTool,
+    getNutritionPlanTool,
+    saveNutritionPlanTool,
+    sendNutritionPlanTool,
+    listNutritionCheckinsTool,
+    replyNutritionCheckinTool,
+    addNutritionMeasuresTool,
+    getNutritionDashboardTool,
     // Affiliation (par-produit + lab-level)
     getProductAffiliationConfigTool,
     updateProductAffiliationConfigTool,

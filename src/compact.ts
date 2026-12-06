@@ -209,6 +209,7 @@ const VERB_HINTS: [RegExp, string][] = [
     [/^attente/, 'pending'], [/^abonne/, 'subscription'], [/^prix|^tarif/, 'price'],
     [/^offre|^upsell|^seance/, 'upsell'],
     [/^programmation|^coach|^entrain|^athlet|^seance|^semaine|^charge|^wod/, 'coaching'],
+    [/^nutri|^repas|^aliment|^menu|^diet|^bilan|^mensur|^mesur|^poids|^calor|^macro/, 'nutrition'],
     [/^invit|^retir|^acces|^cibl/, 'audience'], [/^import|^colle/, 'import'], [/^detect|^repere|^pourcent/, 'detect'], [/^ecri|^rempli|^enregistr/, 'save'],
     [/^chapitre|^module|^lecon/, 'chapter'], [/^ensemble|^section|^partie/, 'section'], [/^fichier|^ressource|^pdf/, 'file'],
     [/^police|^typo|^font/, 'font'], [/^ordre|^reordon|^deplac/, 'reorder'], [/^dupliqu|^copi/, 'duplicate'],
