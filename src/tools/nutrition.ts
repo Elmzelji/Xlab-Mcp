@@ -31,6 +31,7 @@ const mealSchema = z.object({
     before_session: z.boolean().optional(),
     options: z.array(z.string().max(2000)).min(1).max(2),
     tip: z.string().max(500).optional(),
+    subtitle: z.string().max(60).optional(),
 });
 const macros = z.object({ kcal: z.number().int().min(0).max(9000), p: z.number().int().min(0).optional(), l: z.number().int().min(0).optional(), g: z.number().int().min(0).optional() });
 
@@ -107,7 +108,7 @@ export const getNutritionPlanTool = {
 
 export const saveNutritionPlanTool = {
     name: 'save_nutrition_plan',
-    description: "Écrit (en brouillon) le plan d'une semaine. days.effort.meals et days.rest.meals : repas { name, time 'HH:MM' ou before_session: true, options: [option A, option B facultative], tip }. Un aliment par ligne dans une option (\\n), avec sa quantité. "
+    description: "Écrit (en brouillon) le plan d'une semaine. days.effort.meals et days.rest.meals : repas { name, time 'HH:MM' ou before_session: true, options: [option A, option B facultative], tip, subtitle (facultatif, 60 car. : petite ligne sous le nom du repas, ex. « Après l'entraînement ») }. Un aliment par ligne dans une option (\\n), avec sa quantité. "
         + "RÈGLE : les féculents (riz, pâtes, pommes de terre, flocons, quinoa, pain…) toujours avec un poids en grammes (cru), sinon l'envoi est refusé. "
         + "effort_days : jours d'effort (0 = lundi). targets : cibles du coach { effort: {kcal, p, l, g}, rest: {…} } (null = suggestion). Ne remplace que les champs donnés. Envoyer ensuite avec send_nutrition_plan.",
     inputSchema: {
