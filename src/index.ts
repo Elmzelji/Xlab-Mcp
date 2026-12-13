@@ -22,6 +22,8 @@ import {
 import { config } from './config.js';
 import { COMPACT_INSTRUCTIONS, SERVER_INSTRUCTIONS, compactTools, lightSchema, runTool, shortDescription, type Tool } from './compact.js';
 import { catalog } from './catalog.js';
+import { http } from './http.js';
+import { MEMBER_INSTRUCTIONS, memberTools } from './member.js';
 
 // Le jeton est obligatoire en local (stdio) : il vient de la config du client MCP.
 if (!config.mcpToken) {
@@ -29,22 +31,31 @@ if (!config.mcpToken) {
     process.exit(1);
 }
 
+// Cle d'un membre (Acces IA des membres) : seulement ses 6 actions de lecture des formations.
+let isMember = false;
+try {
+    const { data } = await http.get('/mcp/token-status');
+    isMember = (data?.data ?? data)?.kind === 'member';
+} catch {
+    // Back injoignable : on demarre en mode owner, chaque appel signalera l'erreur.
+}
+
 const [searchTool, describeTool, executeTool] = compactTools(catalog);
-const compact = config.mode === 'compact';
+const compact = config.mode === 'compact' && !isMember;
 
 const server = new Server(
-    { name: 'connectxlab', version: '0.4.10' },
+    { name: 'connectxlab', version: '0.4.12' },
     {
         capabilities: { tools: {} },
-        instructions: SERVER_INSTRUCTIONS + (compact ? COMPACT_INSTRUCTIONS : ''),
+        instructions: isMember ? MEMBER_INSTRUCTIONS : SERVER_INSTRUCTIONS + (compact ? COMPACT_INSTRUCTIONS : ''),
     },
 );
 
-// Mode compact : 3 tools. Mode complet : tous les tools (descriptions courtes) + describe_tool.
-const exposed: Tool[] = compact ? [searchTool, describeTool, executeTool] : [...catalog, describeTool];
+// Membre : ses 6 actions. Owner, mode compact : 3 tools. Mode complet : tous les tools (descriptions courtes) + describe_tool.
+const exposed: Tool[] = isMember ? memberTools : compact ? [searchTool, describeTool, executeTool] : [...catalog, describeTool];
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: exposed.map(t => compact || t === describeTool
+    tools: exposed.map(t => isMember || compact || t === describeTool
         ? { name: t.name, description: t.description, inputSchema: t.inputSchema }
         : { name: t.name, description: shortDescription(t), inputSchema: lightSchema(t) }),
 }));
@@ -58,8 +69,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             content: [{ type: 'text' as const, text: `Tool inconnu : ${name}` }],
         };
     }
-    // Les tools du mode compact gerent eux-memes l'appel ; les autres passent par runTool.
-    if (tool === searchTool || tool === describeTool || tool === executeTool) {
+    // Les tools du mode compact (et ceux d'un membre) gerent eux-memes l'appel ; les autres passent par runTool.
+    if (isMember || tool === searchTool || tool === describeTool || tool === executeTool) {
         return await tool.handler(args ?? {});
     }
     return await runTool(tool, args ?? {});
@@ -69,4 +80,4 @@ const transport = new StdioServerTransport();
 await server.connect(transport);
 
 // Log stderr pour debug (Claude Desktop l'affiche dans les logs).
-console.error(`[connectxlab-mcp] ready — mode ${config.mode}, ${catalog.length} actions, ${exposed.length} tools exposes`);
+console.error(`[connectxlab-mcp] ready — ${isMember ? 'membre (lecture des formations)' : `mode ${config.mode}, ${catalog.length} actions`}, ${exposed.length} tools exposes`);

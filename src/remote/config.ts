@@ -23,6 +23,8 @@ export function remoteConfig(env: RemoteEnv = {}) {
         apiBase: str(env.XLAB_API_URL, 'https://v1.connectxlab.io/api/v1').replace(/\/+$/, ''),
         /** Adresse canonique de ce serveur : la `resource` des jetons OAuth (RFC 8707) et ce que l'utilisateur colle. */
         resourceUrl: str(env.RESOURCE_URL, 'https://mcp.connectxlab.io/mcp').replace(/\/+$/, ''),
+        /** Porte « membre » (Acces IA des membres) : lecture seule des formations, jetons de membre. */
+        memberResourceUrl: str(env.MEMBER_RESOURCE_URL, 'https://mcp.connectxlab.io/membre').replace(/\/+$/, ''),
         /** Serveur d'autorisation OAuth (le back Laravel), sans / final. */
         authServerUrl: str(env.AUTH_SERVER_URL, 'https://v1.connectxlab.io').replace(/\/+$/, ''),
         /** Webhook Slack facultatif pour les alertes d'exploitation. Vide = pas d'alerte. */
@@ -37,6 +39,6 @@ export function remoteConfig(env: RemoteEnv = {}) {
         userAgent: 'connectxlab-mcp/1.0',
         requestTimeoutMs: 20_000,
         serverName: 'connectxlab',
-        serverVersion: '0.4.10',
+        serverVersion: '0.4.12',
     };
 }

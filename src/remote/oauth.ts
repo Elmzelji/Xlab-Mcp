@@ -85,7 +85,7 @@ export function unauthorized(cfg: RemoteConfig, message: string, rejected?: stri
  * une panne ne doit jamais elargir ce qu'un jeton peut faire.
  */
 export type TokenCheck =
-    | { ok: true; scopes: string[] | null; lab: { id: number; name: string } | null }
+    | { ok: true; scopes: string[] | null; lab: { id: number; name: string } | null; kind?: 'owner' | 'member' | null }
     | { ok: false; reason: string };
 
 // Petit cache par instance : il evite au back une verification pour la rafale
@@ -144,6 +144,7 @@ export async function checkToken(ops: Ops, token: string): Promise<TokenCheck> {
                 ok: true,
                 scopes: Array.isArray(data?.scopes) ? data.scopes.filter((x: unknown): x is string => typeof x === 'string') : null,
                 lab: data?.lab && typeof data.lab.id === 'number' ? { id: data.lab.id, name: String(data.lab.name ?? '') } : null,
+                kind: data?.kind === 'member' ? 'member' : data?.kind === 'owner' ? 'owner' : null,
             };
         }
     } else if (res.status === 401 && ['invalid_token', 'token_expired', 'token_revoked', 'user_inactive'].includes(body?.code ?? '')) {

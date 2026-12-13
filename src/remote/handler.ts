@@ -9,6 +9,7 @@ import { remoteConfig, type RemoteConfig, type RemoteEnv } from './config.js';
 import { gate } from './gate.js';
 import { healthPage, wantsHtml } from './healthPage.js';
 import { challenge, checkToken, isMetadataPath, protectedResourceResponse, unauthorized } from './oauth.js';
+import { MEMBER_INSTRUCTIONS, MEMBER_TITLES, memberTools } from '../member.js';
 
 /** Plus grosse reponse rendue : evite qu'une page enorme noie le contexte de l'assistant. */
 const MAX_RESULT_CHARS = 60_000;
@@ -103,6 +104,41 @@ function buildServer(cfg: RemoteConfig, token: string, canWrite: boolean, lab: {
 }
 
 /**
+ * Porte « membre » (Acces IA des membres) : les 6 actions de lecture des formations,
+ * exposees directement (pas de mode compact). Aucune action d'owner n'existe ici.
+ */
+function buildMemberServer(cfg: RemoteConfig, token: string): Server {
+    const server = new Server({ name: cfg.serverName, version: cfg.serverVersion }, { capabilities: { tools: {} }, instructions: MEMBER_INSTRUCTIONS });
+
+    server.setRequestHandler(ListToolsRequestSchema, async () => ({
+        tools: memberTools.map((tool) => ({
+            name: tool.name,
+            title: MEMBER_TITLES[tool.name] ?? tool.name,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+            annotations: { title: MEMBER_TITLES[tool.name] ?? tool.name, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        })),
+    }));
+
+    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        const { name, arguments: rawArgs } = request.params;
+        const tool = memberTools.find((t) => t.name === name);
+        if (!tool) return { isError: true, content: [{ type: 'text' as const, text: `Outil inconnu : ${name}` }] };
+        const result: ToolResult = await requestContext.run({ token, apiBaseUrl: cfg.apiBase, tool: name }, () => tool.handler((rawArgs ?? {}) as Record<string, unknown>));
+        const text = result.content.map((c) => c.text).join('\n');
+        if (result.isError && /^\[HTTP 401\]/.test(text)) {
+            return { ...result, _meta: { 'mcp/www_authenticate': [challenge(cfg, 'Le jeton d\'acces n\'est pas valide.')] } };
+        }
+        if (text.length > MAX_RESULT_CHARS) {
+            return { isError: true, content: [{ type: 'text' as const, text: 'Reponse trop volumineuse. Lis la transcription par pages (offset).' }] };
+        }
+        return result;
+    });
+
+    return server;
+}
+
+/**
  * Description publique des actions (noms, a quoi elles servent, parametres) :
  * aucune donnee ni aucun secret, donc sans jeton. Construite depuis le meme
  * catalogue que le serveur, elle ne peut pas diverger de ce que voit un assistant.
@@ -137,9 +173,17 @@ function toolsResponse(cfg: RemoteConfig, req: Request): Response {
 }
 
 export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
-    const cfg = remoteConfig(env);
-    const ops: Ops = { cfg, waitUntil };
+    const ownerCfg = remoteConfig(env);
     const url = new URL(req.url);
+
+    // Porte « membre » : meme service, autre ressource OAuth (mcp.connectxlab.io/membre).
+    const memberCfg = { ...ownerCfg, resourceUrl: ownerCfg.memberResourceUrl };
+    const memberPath = new URL(memberCfg.resourceUrl).pathname;
+    const isMember = url.pathname === memberPath || (url.pathname !== '/.well-known/oauth-protected-resource' && isMetadataPath(memberCfg, url.pathname));
+    if (isMember) return handleMember(req, memberCfg, { cfg: memberCfg, waitUntil });
+
+    const cfg = ownerCfg;
+    const ops: Ops = { cfg, waitUntil };
 
     if (url.pathname === '/health') {
         // Navigateur : page d'état lisible ; outils automatiques : JSON inchangé.
@@ -163,6 +207,12 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
     const token = await checkToken(ops, checked.token);
     if (!token.ok) return unauthorized(cfg, token.reason, token.reason);
 
+    if (token.kind === 'member') {
+        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: `Cette cle est celle d'un membre : connecte-la plutot a ${cfg.memberResourceUrl}.` }, id: null }), {
+            status: 403, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+    }
+
     // Scopes inconnus (back injoignable) : lecture seule. Une cle manuelle complete renvoie read + write.
     const canWrite = token.scopes?.includes('write') ?? false;
 
@@ -178,6 +228,37 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
         const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
         console.error('[mcp] handler crashed:', message);
         await alertOps(ops, 'Le handler MCP a plante', message.slice(0, 500));
+        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+    }
+}
+
+/** Porte « membre » : metadonnees, jeton de membre obligatoire, 6 actions de lecture. */
+async function handleMember(req: Request, cfg: RemoteConfig, ops: Ops): Promise<Response> {
+    const url = new URL(req.url);
+    if (isMetadataPath(cfg, url.pathname)) return protectedResourceResponse(cfg, req);
+
+    const checked = gate(cfg, req);
+    if (!checked.ok) return checked.response;
+    const token = await checkToken(ops, checked.token);
+    if (!token.ok) return unauthorized(cfg, token.reason, token.reason);
+    if (token.kind === 'owner') {
+        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: `Ce lien est reserve aux membres. Pour gerer ton Lab, connecte plutot ${cfg.resourceUrl.replace(/\/membre$/, '/mcp')}.` }, id: null }), {
+            status: 403, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        });
+    }
+
+    try {
+        const server = buildMemberServer(cfg, checked.token);
+        const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+        await server.connect(transport);
+        return await transport.handleRequest(req, { authInfo: { token: checked.token, clientId: 'connectxlab-member', scopes: ['read'] } });
+    } catch (err) {
+        const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        console.error('[mcp-member] handler crashed:', message);
+        await alertOps(ops, 'Le handler MCP membre a plante', message.slice(0, 500));
         return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null }), {
             status: 500,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
