@@ -45,6 +45,7 @@ import { updateCategoryTool } from './tools/updateCategory.js';
 import { getMemberAiSettingsTool, updateMemberAiSettingsTool } from './tools/memberAiSettings.js';
 import { getTranscriptionUsageTool } from './tools/getTranscriptionUsage.js';
 import { updateTranscriptionSettingsTool, transcribeExistingVideosTool } from './tools/transcriptionSettings.js';
+import { getAboutPageTool, updateAboutPageTool, manageAboutHighlightTool, manageAboutFaqTool, setAboutProductTool, manageAboutMediaTool, listAboutReviewsTool, replyAboutReviewTool } from './tools/aboutPage.js';
 import { deleteCategoryTool } from './tools/deleteCategory.js';
 import { updateEventTool } from './tools/updateEvent.js';
 import { listInvitationsTool } from './tools/listInvitations.js';
@@ -276,6 +277,14 @@ const tools = [
     getTranscriptionUsageTool,
     updateTranscriptionSettingsTool,
     transcribeExistingVideosTool,
+    getAboutPageTool,
+    updateAboutPageTool,
+    manageAboutHighlightTool,
+    manageAboutFaqTool,
+    setAboutProductTool,
+    manageAboutMediaTool,
+    listAboutReviewsTool,
+    replyAboutReviewTool,
     deleteCategoryTool,
     updateEventTool,
     listInvitationsTool,
