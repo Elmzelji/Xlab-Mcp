@@ -13,6 +13,8 @@ export const CHAPTER_FIELD_PROPS = {
     content_html: { type: ['string', 'null'], description: "Texte du chapitre (champ Description) en HTML de l'editeur : lis get_chapter_format_guide avant d'ecrire. Remplace tout le texte." },
     video_url: { type: ['string', 'null'], description: "Lien YouTube, Vimeo ou Loom ; null ou '' = retirer le lien. Pour un fichier video : fetch_chapter_video" },
     actions_title: { type: ['string', 'null'], maxLength: 255, description: "Titre de la liste Points d'action (ex. 'A faire avant le prochain chapitre')" },
+    transcript: { type: ['string', 'null'], description: "Transcription de la video ecrite par l'owner (texte brut, invisible pour les membres). Gratuite et prioritaire sur la transcription automatique ; null ou '' = effacer." },
+    transcript_prefer_auto: { type: 'boolean', description: "true = utiliser la transcription automatique plutot que le texte ecrit quand les deux existent (defaut false)" },
     action_items: {
         type: ['array', 'null'],
         description: "Points d'action numerotes que les membres cochent, dans l'ordre. Liste complete : un point absent est supprime. Garde {id, label} pour un point existant (get_chapter) afin de conserver les coches des membres ; un texte seul = nouveau point. [] ou null = aucun point.",
@@ -34,6 +36,8 @@ export const chapterFieldsZod = {
     content_html: z.string().max(300000).nullable().optional(),
     video_url: z.string().max(2000).nullable().optional(),
     actions_title: z.string().max(255).nullable().optional(),
+    transcript: z.string().max(200000).nullable().optional(),
+    transcript_prefer_auto: z.boolean().optional(),
     action_items: z.array(z.union([
         z.string().max(1000),
         z.object({ id: z.number().int().positive().optional(), label: z.string().max(1000) }),

@@ -43,6 +43,7 @@ import { demoteAdminTool } from './tools/demoteAdmin.js';
 import { createCategoryTool } from './tools/createCategory.js';
 import { updateCategoryTool } from './tools/updateCategory.js';
 import { getMemberAiSettingsTool, updateMemberAiSettingsTool } from './tools/memberAiSettings.js';
+import { getTranscriptionUsageTool } from './tools/getTranscriptionUsage.js';
 import { deleteCategoryTool } from './tools/deleteCategory.js';
 import { updateEventTool } from './tools/updateEvent.js';
 import { listInvitationsTool } from './tools/listInvitations.js';
@@ -271,6 +272,7 @@ const tools = [
     updateCategoryTool,
     getMemberAiSettingsTool,
     updateMemberAiSettingsTool,
+    getTranscriptionUsageTool,
     deleteCategoryTool,
     updateEventTool,
     listInvitationsTool,
