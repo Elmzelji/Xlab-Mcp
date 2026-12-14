@@ -44,6 +44,7 @@ import { createCategoryTool } from './tools/createCategory.js';
 import { updateCategoryTool } from './tools/updateCategory.js';
 import { getMemberAiSettingsTool, updateMemberAiSettingsTool } from './tools/memberAiSettings.js';
 import { getTranscriptionUsageTool } from './tools/getTranscriptionUsage.js';
+import { updateTranscriptionSettingsTool, transcribeExistingVideosTool } from './tools/transcriptionSettings.js';
 import { deleteCategoryTool } from './tools/deleteCategory.js';
 import { updateEventTool } from './tools/updateEvent.js';
 import { listInvitationsTool } from './tools/listInvitations.js';
@@ -273,6 +274,8 @@ const tools = [
     getMemberAiSettingsTool,
     updateMemberAiSettingsTool,
     getTranscriptionUsageTool,
+    updateTranscriptionSettingsTool,
+    transcribeExistingVideosTool,
     deleteCategoryTool,
     updateEventTool,
     listInvitationsTool,
