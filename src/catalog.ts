@@ -220,6 +220,7 @@ import { getAssistantProductsTool } from './tools/getAssistantProducts.js';
 import { updateAssistantProductsTool } from './tools/updateAssistantProducts.js';
 import { listAssistantActionsTool } from './tools/listAssistantActions.js';
 import { getAssistantActionTool } from './tools/getAssistantAction.js';
+import { listAssistantDecisionsTool } from './tools/listAssistantDecisions.js';
 import { approveAssistantActionTool } from './tools/approveAssistantAction.js';
 import { rejectAssistantActionTool } from './tools/rejectAssistantAction.js';
 import { correctAssistantActionTool } from './tools/correctAssistantAction.js';
@@ -513,6 +514,7 @@ const tools = [
     updateAssistantProductsTool,
     listAssistantActionsTool,
     getAssistantActionTool,
+    listAssistantDecisionsTool,
     approveAssistantActionTool,
     rejectAssistantActionTool,
     correctAssistantActionTool,
