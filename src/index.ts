@@ -44,7 +44,7 @@ const [searchTool, describeTool, executeTool] = compactTools(catalog);
 const compact = config.mode === 'compact' && !isMember;
 
 const server = new Server(
-    { name: 'connectxlab', version: '0.4.15' },
+    { name: 'connectxlab', version: '0.4.16' },
     {
         capabilities: { tools: {} },
         instructions: isMember ? MEMBER_INSTRUCTIONS : SERVER_INSTRUCTIONS + (compact ? COMPACT_INSTRUCTIONS : ''),

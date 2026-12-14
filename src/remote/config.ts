@@ -39,6 +39,6 @@ export function remoteConfig(env: RemoteEnv = {}) {
         userAgent: 'connectxlab-mcp/1.0',
         requestTimeoutMs: 20_000,
         serverName: 'connectxlab',
-        serverVersion: '0.4.15',
+        serverVersion: '0.4.16',
     };
 }
