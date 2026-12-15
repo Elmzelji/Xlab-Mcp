@@ -25,6 +25,8 @@ export function remoteConfig(env: RemoteEnv = {}) {
         resourceUrl: str(env.RESOURCE_URL, 'https://mcp.connectxlab.io/mcp').replace(/\/+$/, ''),
         /** Porte « membre » (Acces IA des membres) : lecture seule des formations, jetons de membre. */
         memberResourceUrl: str(env.MEMBER_RESOURCE_URL, 'https://mcp.connectxlab.io/membre').replace(/\/+$/, ''),
+        /** Porte « Selma » : un marchand pilote sa Selma, sans Lab, jetons « selma ». */
+        selmaResourceUrl: str(env.SELMA_RESOURCE_URL, 'https://mcp.connectxlab.io/selma').replace(/\/+$/, ''),
         /** Serveur d'autorisation OAuth (le back Laravel), sans / final. */
         authServerUrl: str(env.AUTH_SERVER_URL, 'https://v1.connectxlab.io').replace(/\/+$/, ''),
         /** Webhook Slack facultatif pour les alertes d'exploitation. Vide = pas d'alerte. */

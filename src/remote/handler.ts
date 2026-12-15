@@ -8,8 +8,9 @@ import { alertOps, type Ops } from './alert.js';
 import { remoteConfig, type RemoteConfig, type RemoteEnv } from './config.js';
 import { gate } from './gate.js';
 import { healthPage, wantsHtml } from './healthPage.js';
-import { challenge, checkToken, isMetadataPath, protectedResourceResponse, unauthorized } from './oauth.js';
+import { METADATA_PATH, challenge, checkToken, isMetadataPath, protectedResourceResponse, unauthorized, type TokenKind } from './oauth.js';
 import { MEMBER_INSTRUCTIONS, MEMBER_TITLES, memberTools } from '../member.js';
+import { SELMA_INSTRUCTIONS, selmaTools } from '../selma.js';
 
 /** Plus grosse reponse rendue : evite qu'une page enorme noie le contexte de l'assistant. */
 const MAX_RESULT_CHARS = 60_000;
@@ -103,40 +104,57 @@ function buildServer(cfg: RemoteConfig, token: string, canWrite: boolean, lab: {
     return server;
 }
 
-/**
- * Porte « membre » (Acces IA des membres) : les 6 actions de lecture des formations,
- * exposees directement (pas de mode compact). Aucune action d'owner n'existe ici.
- */
-function buildMemberServer(cfg: RemoteConfig, token: string): Server {
-    const server = new Server({ name: cfg.serverName, version: cfg.serverVersion }, { capabilities: { tools: {} }, instructions: MEMBER_INSTRUCTIONS });
+type DirectTool = { tool: Tool; title: string; readOnly: boolean; destructive: boolean };
+
+/** Portes « membre » et « Selma » : quelques actions, exposees directement (pas de mode compact). */
+function buildDirectServer(cfg: RemoteConfig, token: string, entries: DirectTool[], instructions: string, tooBig: string): Server {
+    const server = new Server({ name: cfg.serverName, version: cfg.serverVersion }, { capabilities: { tools: {} }, instructions });
 
     server.setRequestHandler(ListToolsRequestSchema, async () => ({
-        tools: memberTools.map((tool) => ({
+        tools: entries.map(({ tool, title, readOnly, destructive }) => ({
             name: tool.name,
-            title: MEMBER_TITLES[tool.name] ?? tool.name,
+            title,
             description: tool.description,
             inputSchema: tool.inputSchema,
-            annotations: { title: MEMBER_TITLES[tool.name] ?? tool.name, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+            annotations: { title, readOnlyHint: readOnly, destructiveHint: destructive, idempotentHint: readOnly, openWorldHint: false },
         })),
     }));
 
     server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const { name, arguments: rawArgs } = request.params;
-        const tool = memberTools.find((t) => t.name === name);
-        if (!tool) return { isError: true, content: [{ type: 'text' as const, text: `Outil inconnu : ${name}` }] };
-        const result: ToolResult = await requestContext.run({ token, apiBaseUrl: cfg.apiBase, tool: name }, () => tool.handler((rawArgs ?? {}) as Record<string, unknown>));
+        const entry = entries.find((e) => e.tool.name === name);
+        if (!entry) return { isError: true, content: [{ type: 'text' as const, text: `Outil inconnu ou non autorise sur cette connexion : ${name}` }] };
+        const result: ToolResult = await requestContext.run({ token, apiBaseUrl: cfg.apiBase, tool: name }, () => entry.tool.handler((rawArgs ?? {}) as Record<string, unknown>));
         const text = result.content.map((c) => c.text).join('\n');
         if (result.isError && /^\[HTTP 401\]/.test(text)) {
             return { ...result, _meta: { 'mcp/www_authenticate': [challenge(cfg, 'Le jeton d\'acces n\'est pas valide.')] } };
         }
-        if (text.length > MAX_RESULT_CHARS) {
-            return { isError: true, content: [{ type: 'text' as const, text: 'Reponse trop volumineuse. Lis la transcription par pages (offset).' }] };
-        }
+        if (text.length > MAX_RESULT_CHARS) return { isError: true, content: [{ type: 'text' as const, text: tooBig }] };
         return result;
     });
 
     return server;
 }
+
+/** Acces IA des membres : lecture des formations seulement. */
+const buildMemberServer = (cfg: RemoteConfig, token: string) =>
+    buildDirectServer(
+        cfg,
+        token,
+        memberTools.map((tool) => ({ tool, title: MEMBER_TITLES[tool.name] ?? tool.name, readOnly: true, destructive: false })),
+        MEMBER_INSTRUCTIONS,
+        'Reponse trop volumineuse. Lis la transcription par pages (offset).',
+    );
+
+/** Selma : une connexion en lecture seule ne voit ni ne peut lancer d'action qui modifie. */
+const buildSelmaServer = (cfg: RemoteConfig, token: string, canWrite: boolean) =>
+    buildDirectServer(
+        cfg,
+        token,
+        selmaTools.filter((t) => canWrite || t.readOnly).map((t) => ({ tool: t, title: t.title, readOnly: t.readOnly, destructive: t.destructive })),
+        SELMA_INSTRUCTIONS + (canWrite ? '' : ' Cette connexion est en LECTURE SEULE : pour modifier, le marchand doit reconnecter l\'assistant en cochant « Autoriser les modifications ».'),
+        'Reponse trop volumineuse. Demande moins d\'elements (limit, product_limit) ou une periode plus courte.',
+    );
 
 /**
  * Description publique des actions (noms, a quoi elles servent, parametres) :
@@ -176,11 +194,12 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
     const ownerCfg = remoteConfig(env);
     const url = new URL(req.url);
 
-    // Porte « membre » : meme service, autre ressource OAuth (mcp.connectxlab.io/membre).
-    const memberCfg = { ...ownerCfg, resourceUrl: ownerCfg.memberResourceUrl };
-    const memberPath = new URL(memberCfg.resourceUrl).pathname;
-    const isMember = url.pathname === memberPath || (url.pathname !== '/.well-known/oauth-protected-resource' && isMetadataPath(memberCfg, url.pathname));
-    if (isMember) return handleMember(req, memberCfg, { cfg: memberCfg, waitUntil });
+    // Portes « membre » et « Selma » : meme service, autre ressource OAuth (/membre, /selma).
+    for (const door of ['member', 'selma'] as const) {
+        const doorCfg = { ...ownerCfg, resourceUrl: door === 'member' ? ownerCfg.memberResourceUrl : ownerCfg.selmaResourceUrl };
+        const isDoor = url.pathname === new URL(doorCfg.resourceUrl).pathname || (url.pathname !== METADATA_PATH && isMetadataPath(doorCfg, url.pathname));
+        if (isDoor) return handleDoor(door, req, doorCfg, { cfg: doorCfg, waitUntil });
+    }
 
     const cfg = ownerCfg;
     const ops: Ops = { cfg, waitUntil };
@@ -207,11 +226,7 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
     const token = await checkToken(ops, checked.token);
     if (!token.ok) return unauthorized(cfg, token.reason, token.reason);
 
-    if (token.kind === 'member') {
-        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: `Cette cle est celle d'un membre : connecte-la plutot a ${cfg.memberResourceUrl}.` }, id: null }), {
-            status: 403, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-        });
-    }
+    if (token.kind === 'member' || token.kind === 'selma') return wrongDoor(cfg, token.kind);
 
     // Scopes inconnus (back injoignable) : lecture seule. Une cle manuelle complete renvoie read + write.
     const canWrite = token.scopes?.includes('write') ?? false;
@@ -235,30 +250,39 @@ export async function handle(req: Request, env: RemoteEnv = {}, waitUntil?: (p: 
     }
 }
 
-/** Porte « membre » : metadonnees, jeton de membre obligatoire, 6 actions de lecture. */
-async function handleMember(req: Request, cfg: RemoteConfig, ops: Ops): Promise<Response> {
-    const url = new URL(req.url);
-    if (isMetadataPath(cfg, url.pathname)) return protectedResourceResponse(cfg, req);
+/** Le jeton est bon, mais pour une autre adresse : dire laquelle. */
+function wrongDoor(cfg: RemoteConfig, kind: TokenKind): Response {
+    const [what, where] = {
+        owner: ['Cette cle pilote un Lab', new URL('/mcp', cfg.resourceUrl).href],
+        member: ['Cette cle est celle d\'un membre', cfg.memberResourceUrl],
+        selma: ['Cette cle pilote Selma', cfg.selmaResourceUrl],
+    }[kind];
+    return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: `${what} : connecte-la plutot a ${where}.` }, id: null }), {
+        status: 403, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+}
+
+/** Portes « membre » et « Selma » : metadonnees, jeton de la bonne sorte obligatoire, actions exposees directement. */
+async function handleDoor(door: 'member' | 'selma', req: Request, cfg: RemoteConfig, ops: Ops): Promise<Response> {
+    if (isMetadataPath(cfg, new URL(req.url).pathname)) return protectedResourceResponse(cfg, req);
 
     const checked = gate(cfg, req);
     if (!checked.ok) return checked.response;
     const token = await checkToken(ops, checked.token);
     if (!token.ok) return unauthorized(cfg, token.reason, token.reason);
-    if (token.kind === 'owner') {
-        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: `Ce lien est reserve aux membres. Pour gerer ton Lab, connecte plutot ${cfg.resourceUrl.replace(/\/membre$/, '/mcp')}.` }, id: null }), {
-            status: 403, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-        });
-    }
+    if (token.kind && token.kind !== door) return wrongDoor(cfg, token.kind);
 
     try {
-        const server = buildMemberServer(cfg, checked.token);
+        // Scopes inconnus (back injoignable) : lecture seule.
+        const canWrite = door === 'selma' && (token.scopes?.includes('write') ?? false);
+        const server = door === 'member' ? buildMemberServer(cfg, checked.token) : buildSelmaServer(cfg, checked.token, canWrite);
         const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
         await server.connect(transport);
-        return await transport.handleRequest(req, { authInfo: { token: checked.token, clientId: 'connectxlab-member', scopes: ['read'] } });
+        return await transport.handleRequest(req, { authInfo: { token: checked.token, clientId: `connectxlab-${door}`, scopes: canWrite ? ['read', 'write'] : ['read'] } });
     } catch (err) {
         const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-        console.error('[mcp-member] handler crashed:', message);
-        await alertOps(ops, 'Le handler MCP membre a plante', message.slice(0, 500));
+        console.error(`[mcp-${door}] handler crashed:`, message);
+        await alertOps(ops, `Le handler MCP « ${door} » a plante`, message.slice(0, 500));
         return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal error' }, id: null }), {
             status: 500,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
