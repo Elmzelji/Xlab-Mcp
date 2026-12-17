@@ -5,7 +5,7 @@ import { http, formatApiError } from '../http.js';
 
 export const getMemberAiSettingsTool = {
     name: 'get_member_ai_settings',
-    description: "Reglages du plugin « Acces IA des membres » d'un Lab : acces ouvert ou non, contenus ouverts a l'IA des membres (textes, videos/transcriptions, ressources), formations exclues, nombre de membres qui l'ont utilise et derniere activite, adresse a donner aux membres.",
+    description: "Reglages du plugin « Acces IA des membres » d'un Lab : acces ouvert ou non, contenus ouverts a l'IA des membres (textes, videos/transcriptions, ressources), formations exclues, consignes pour l'IA des membres (member_guide), fiche memoire ouverte ou non (allow_memory), nombre de membres qui l'ont utilise, qui ont une fiche, derniere activite, adresse a donner aux membres. Le contenu des fiches n'est jamais visible.",
     inputSchema: {
         type: 'object' as const,
         properties: { lab: { type: 'string' } },
@@ -26,7 +26,7 @@ export const getMemberAiSettingsTool = {
 
 export const updateMemberAiSettingsTool = {
     name: 'update_member_ai_settings',
-    description: "Modifie le plugin « Acces IA des membres » : `enabled` ouvre ou coupe l'acces de tous les membres immediatement ; allow_texts / allow_videos / allow_resources choisissent ce que leur IA peut lire ; excluded_course_ids exclut des formations (liste complete). A la toute premiere ouverture, les membres sont prevenus sauf notify_members=false. Champs optionnels.",
+    description: "Modifie le plugin « Acces IA des membres » : `enabled` ouvre ou coupe l'acces de tous les membres immediatement ; allow_texts / allow_videos / allow_resources choisissent ce que leur IA peut lire ; excluded_course_ids exclut des formations (liste complete) ; member_guide = consignes que l'IA des membres lit avant de repondre (methode, ton, a conseiller ou eviter ; 4000 caracteres, vide pour retirer) ; allow_memory ouvre ou coupe la fiche memoire des membres (les fiches sont gardees). A la toute premiere ouverture, les membres sont prevenus sauf notify_members=false. Champs optionnels.",
     inputSchema: {
         type: 'object' as const,
         properties: {
@@ -37,6 +37,8 @@ export const updateMemberAiSettingsTool = {
             allow_resources: { type: 'boolean' },
             excluded_course_ids: { type: 'array', items: { type: 'number' }, description: 'Ids des formations exclues (remplace la liste)' },
             notify_members: { type: 'boolean', description: 'Prevenir les membres a la premiere ouverture (true par defaut)' },
+            member_guide: { type: 'string', description: 'Consignes pour l\'IA des membres (4000 caracteres, vide pour retirer)' },
+            allow_memory: { type: 'boolean', description: 'Fiche memoire des membres ouverte (true par defaut)' },
         },
         required: ['lab'],
         additionalProperties: false,
@@ -49,6 +51,8 @@ export const updateMemberAiSettingsTool = {
         allow_resources: z.boolean().optional(),
         excluded_course_ids: z.array(z.number().int().positive()).optional(),
         notify_members: z.boolean().optional(),
+        member_guide: z.string().max(4000).optional(),
+        allow_memory: z.boolean().optional(),
     }),
     async handler(args: Record<string, unknown>) {
         const { lab, ...body } = this.zodSchema.parse(args);

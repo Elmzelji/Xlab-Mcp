@@ -9,7 +9,7 @@ import { remoteConfig, type RemoteConfig, type RemoteEnv } from './config.js';
 import { gate } from './gate.js';
 import { healthPage, wantsHtml } from './healthPage.js';
 import { METADATA_PATH, challenge, checkToken, isMetadataPath, protectedResourceResponse, unauthorized, type TokenKind } from './oauth.js';
-import { MEMBER_INSTRUCTIONS, MEMBER_TITLES, memberTools } from '../member.js';
+import { MEMBER_INSTRUCTIONS, MEMBER_TITLES, MEMBER_WRITE_TOOLS, memberTools } from '../member.js';
 import { SELMA_INSTRUCTIONS, selmaTools } from '../selma.js';
 
 /** Plus grosse reponse rendue : evite qu'une page enorme noie le contexte de l'assistant. */
@@ -136,12 +136,12 @@ function buildDirectServer(cfg: RemoteConfig, token: string, entries: DirectTool
     return server;
 }
 
-/** Acces IA des membres : lecture des formations seulement. */
+/** Acces IA des membres : lecture des formations, et ecriture de sa seule fiche memoire. */
 const buildMemberServer = (cfg: RemoteConfig, token: string) =>
     buildDirectServer(
         cfg,
         token,
-        memberTools.map((tool) => ({ tool, title: MEMBER_TITLES[tool.name] ?? tool.name, readOnly: true, destructive: false })),
+        memberTools.map((tool) => ({ tool, title: MEMBER_TITLES[tool.name] ?? tool.name, readOnly: !MEMBER_WRITE_TOOLS.has(tool.name), destructive: false })),
         MEMBER_INSTRUCTIONS,
         'Reponse trop volumineuse. Lis la transcription par pages (offset).',
     );
