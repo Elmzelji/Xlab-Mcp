@@ -299,6 +299,35 @@ const statisticsTools = [
         },
     }),
     tool({
+        name: 'test_reply',
+        title: 'Tester une reponse de Selma',
+        description: "Pose une question a Selma sur un produit, sans passer par la boutique : meme consignes, memes connaissances, meme modele que le widget. Renvoie la reponse, l'option ou les produits recommandes et un conversation_id a repasser pour la question suivante. La conversation est marquee test : elle ne compte ni dans le Cockpit, ni dans la consommation, ni dans les questions sans reponse. Aucun code de remise n'est cree. Option instructions : essayer des consignes sans les enregistrer. 50 essais par jour.",
+        props: {
+            product_id: { type: 'string', maxLength: 100, description: 'Produit (id de list_products). Inutile pour poursuivre une conversation.' },
+            question: { type: 'string', minLength: 1, maxLength: 1000, description: 'Question du visiteur' },
+            conversation_id: { type: 'string', maxLength: 100, description: 'Conversation d essai a poursuivre (renvoyee par le premier appel)' },
+            instructions: { type: 'string', maxLength: 4000, description: 'Consignes a essayer a la place de celles enregistrees, sans les enregistrer' },
+        },
+        required: ['question'],
+        run: async (a) => {
+            if (!a.conversation_id && !a.product_id) throw new UserError('product_id attendu pour une nouvelle conversation.');
+            const data = await bot('post', 'conversations/test', {
+                body: { productId: a.product_id, message: a.question, conversationId: a.conversation_id, instructions: a.instructions },
+            });
+            return {
+                conversation_id: data.conversationId,
+                reply: data.reply,
+                variant_id: data.variantId ?? null,
+                option: data.option ?? null,
+                recommended_products: data.recommendedProducts ?? [],
+                follow_ups: data.followUps ?? [],
+                test: true,
+                instructions_tried: data.instructionsTried === true,
+                remaining_today: data.remainingToday,
+            };
+        },
+    }),
+    tool({
         name: 'list_conversations',
         title: 'Conversations des clients',
         description: "Conversations des clients avec Selma, les plus recentes d'abord. Statut : converted (achat), cart (ajout au panier), chat_only (ni l'un ni l'autre).",
