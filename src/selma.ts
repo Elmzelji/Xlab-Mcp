@@ -301,7 +301,7 @@ const statisticsTools = [
     tool({
         name: 'test_reply',
         title: 'Tester une reponse de Selma',
-        description: "Pose une question a Selma sur un produit, sans passer par la boutique : meme consignes, memes connaissances, meme modele que le widget. Renvoie la reponse, l'option ou les produits recommandes et un conversation_id a repasser pour la question suivante. La conversation est marquee test : elle ne compte ni dans le Cockpit, ni dans la consommation, ni dans les questions sans reponse. Aucun code de remise n'est cree. Option instructions : essayer des consignes sans les enregistrer. 50 essais par jour.",
+        description: "Pose une question a Selma sur un produit, sans passer par la boutique : meme consignes, memes connaissances, meme modele que le widget. Renvoie la reponse, l'option ou les produits recommandes et un conversation_id a repasser pour la question suivante. La conversation est marquee test : elle ne compte ni dans le Cockpit, ni dans la consommation, ni dans les questions sans reponse. Aucun code de remise n'est cree. Option instructions : essayer des consignes sans les enregistrer. 40 essais par jour.",
         props: {
             product_id: { type: 'string', maxLength: 100, description: 'Produit (id de list_products). Inutile pour poursuivre une conversation.' },
             question: { type: 'string', minLength: 1, maxLength: 1000, description: 'Question du visiteur' },
