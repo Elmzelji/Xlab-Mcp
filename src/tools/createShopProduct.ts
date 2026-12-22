@@ -3,7 +3,7 @@ import { http, formatApiError } from '../http.js';
 
 export const createShopProductTool = {
     name: 'create_shop_product',
-    description: "Cree un produit dans la boutique du Lab, vendu via Stripe ConnectXLab (seul mode de paiement). Files (bannieres, PDF) non geres par MCP — a uploader ensuite via le front. Prix en centimes (price_cents) — c'est le PRODUIT qui porte le prix de vente. offer_type=formation : l'achat debloque un cours du Lab — fournis alors course_id (via list_classes) ET price_cents (>= 50, obligatoire, le cours lui-meme n'a pas de prix de vente). offer_type=digital : quiz_id optionnel (list_quizzes) pour embarquer un quiz du Lab — un bouton (quiz_cta_label, quiz_cta_subtext) l'ouvre en plein ecran ; sur un produit gratuit, il remplace le checkout.",
+    description: "Cree un produit dans la boutique du Lab, vendu via Stripe ConnectXLab (seul mode de paiement). Image de la carte via image_url. Banniere et PDF non geres par MCP : a envoyer ensuite via le front. Prix en centimes (price_cents) — c'est le PRODUIT qui porte le prix de vente. offer_type=formation : l'achat debloque un cours du Lab — fournis alors course_id (via list_classes) ET price_cents (>= 50, obligatoire, le cours lui-meme n'a pas de prix de vente). offer_type=digital : quiz_id optionnel (list_quizzes) pour embarquer un quiz du Lab — un bouton (quiz_cta_label, quiz_cta_subtext) l'ouvre en plein ecran ; sur un produit gratuit, il remplace le checkout.",
     inputSchema: {
         type: 'object' as const,
         properties: {
@@ -11,6 +11,7 @@ export const createShopProductTool = {
             title: { type: 'string', maxLength: 255 },
             short_description: { type: 'string' },
             description: { type: 'string' },
+            image_url: { type: 'string', description: "Image : adresse https publique d'une image png, jpg ou webp (10 Mo max), telechargee par le serveur. Ne pas l'oublier : sans image, la carte affiche une simple pastille." },
             price_cents: { type: 'number', minimum: 0, description: 'Prix en centimes (ex 2990 = 29.90 EUR)' },
             offer_type: { type: 'string', enum: ['digital', 'calendar', 'formation'], description: "digital = telechargeable ; calendar = Calendrier IA ; formation = debloque un cours a l'achat (course_id requis)." },
             course_id: { type: 'number', description: "Requis si offer_type=formation — id d'un cours du Lab (list_classes). Doit appartenir a ce Lab." },
@@ -28,6 +29,7 @@ export const createShopProductTool = {
         title: z.string().max(255),
         short_description: z.string(),
         description: z.string(),
+        image_url: z.string().max(2000).optional(),
         price_cents: z.number().int().min(0).nullable().optional(),
         offer_type: z.enum(['digital', 'calendar', 'formation']).optional(),
         course_id: z.number().int().positive().optional(),
