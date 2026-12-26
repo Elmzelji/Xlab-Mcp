@@ -455,6 +455,59 @@ const settingsTools = [
         },
     }),
     tool({
+        name: 'list_collections',
+        title: 'Collections de la boutique',
+        description: 'Collections Shopify de la boutique (id, nom, nombre de produits), lues a la synchro des produits. Sert a manage_situation.',
+        props: {},
+        run: async () => unwrap(await bot('get', 'products/collections')) ?? { collections: [] },
+    }),
+    tool({
+        name: 'manage_situation',
+        title: 'Situations (grossesse, allaitement...)',
+        destructive: true,
+        description: "Produit deconseille dans une situation (grossesse, allaitement, allergie...) : Selma le dit, demande la situation avec des boutons, puis ne propose plus que les produits de la collection associee. Sans collection : aucun produit, elle propose de contacter la boutique. Par defaut : grossesse et allaitement, sans collection. add, update ou delete ; `id` = identifiant de la situation (get_settings > situations, ex. grossesse). collection_id : id de list_collections, ou chaine vide pour l'enlever.",
+        props: {
+            action: { type: 'string', enum: ['add', 'update', 'delete'], description: 'Action' },
+            id: { type: 'string', minLength: 1, maxLength: 40, description: 'Identifiant de la situation (ex. grossesse, allaitement, allergie)' },
+            name: { type: 'string', minLength: 1, maxLength: 60, description: 'Nom court, dans les phrases de Selma (ex. grossesse)' },
+            button: { type: 'string', minLength: 1, maxLength: 40, description: 'Texte du bouton (ex. Je suis enceinte)' },
+            keywords: { type: 'array', maxItems: 30, items: { type: 'string', minLength: 1, maxLength: 60 }, description: 'Mots qui reperent la situation (liste complete)' },
+            collection_id: { type: 'string', maxLength: 40, description: 'Collection adaptee (id de list_collections), chaine vide pour aucune' },
+            enabled: { type: 'boolean', description: 'Situation active' },
+        },
+        required: ['action', 'id'],
+        run: async (a) => {
+            const defaults: Json[] = [
+                { id: 'grossesse', name: 'grossesse', button: 'Je suis enceinte', keywords: ['grossesse', 'enceinte', 'attends un bebe', 'pregnan'] },
+                { id: 'allaitement', name: 'allaitement', button: "J'allaite", keywords: ['allaite', 'allaitement', 'allaiter', 'breastfeed', 'nursing'] },
+            ];
+            const current = (await settings()).situations;
+            const list: Json[] = Array.isArray(current) ? [...current] : defaults;
+            const index = list.findIndex((item) => item.id === a.id);
+            const fields: Json = Object.fromEntries(Object.entries({ name: a.name, button: a.button, keywords: a.keywords, enabled: a.enabled }).filter(([, v]) => v !== undefined));
+            if (a.collection_id !== undefined) {
+                if (!a.collection_id) Object.assign(fields, { collectionId: null, collectionTitle: null, collectionHandle: null });
+                else {
+                    const collections: Json[] = (unwrap(await bot('get', 'products/collections')) ?? {}).collections ?? [];
+                    const found = collections.find((item) => String(item.id) === String(a.collection_id));
+                    if (!found) throw new UserError('Collection introuvable : voir list_collections.');
+                    Object.assign(fields, { collectionId: String(found.id), collectionTitle: found.title, collectionHandle: found.handle });
+                }
+            }
+            if (a.action === 'add') {
+                if (index >= 0) throw new UserError('Cette situation existe deja : utilise update.');
+                if (!a.name || !a.button || !a.keywords?.length) throw new UserError('name, button et keywords sont obligatoires pour ajouter une situation.');
+                if (list.length >= 6) throw new UserError('6 situations maximum.');
+                list.push({ id: a.id, enabled: true, ...fields });
+            } else {
+                if (index < 0) throw new UserError(`Situation introuvable : ${list.map((item) => item.id).join(', ') || 'aucune'}.`);
+                if (a.action === 'delete') list.splice(index, 1);
+                else list[index] = { ...list[index], ...changes(fields) };
+            }
+            return { situations: (await saveSettings({ situations: list })).situations ?? [] };
+        },
+    }),
+    tool({
         name: 'update_hesitation_offer',
         title: 'Offre sur hesitation',
         description: "Remise que Selma propose a un client qui hesite. Seuls les champs donnes changent. Pour l'activer, la boutique doit avoir autorise les remises (get_discount_access).",
