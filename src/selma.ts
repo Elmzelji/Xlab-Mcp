@@ -301,7 +301,7 @@ const statisticsTools = [
     tool({
         name: 'test_reply',
         title: 'Tester une reponse de Selma',
-        description: "Pose une question a Selma sur un produit, sans passer par la boutique : meme consignes, memes connaissances, meme modele que le widget. Renvoie la reponse, l'option ou les produits recommandes et un conversation_id a repasser pour la question suivante. La conversation est marquee test : elle ne compte ni dans le Cockpit, ni dans la consommation, ni dans les questions sans reponse. Aucun code de remise n'est cree. Option instructions : essayer des consignes sans les enregistrer. 40 essais par jour.",
+        description: "Pose une question a Selma sur un produit, sans passer par la boutique : meme consignes, memes connaissances, meme modele que le widget. Renvoie la reponse, l'option, les produits recommandes, les deux offres (choice_offers), les boutons de situation (situation_buttons), la 2e bulle apres les avis (relance) et un conversation_id a repasser pour la question suivante. La conversation est marquee test : elle ne compte ni dans le Cockpit, ni dans la consommation, ni dans les questions sans reponse. Aucun code de remise n'est cree. Option instructions : essayer des consignes sans les enregistrer. 40 essais par jour.",
         props: {
             product_id: { type: 'string', maxLength: 100, description: 'Produit (id de list_products). Inutile pour poursuivre une conversation.' },
             question: { type: 'string', minLength: 1, maxLength: 1000, description: 'Question du visiteur' },
@@ -321,6 +321,13 @@ const statisticsTools = [
                 option: data.option ?? null,
                 recommended_products: data.recommendedProducts ?? [],
                 follow_ups: data.followUps ?? [],
+                // Deux offres cote a cote (preselected = cochee), comme dans le widget.
+                choice_offers: data.choiceOffers ?? [],
+                // Situation (grossesse, allaitement...) : boutons proposes et lien vers la selection.
+                situation_buttons: data.choices ?? [],
+                selection: data.selection ?? null,
+                // Apres le resume des avis : la 2e bulle (question de choix et offres, ou renvoi au panier).
+                relance: data.relance ?? null,
                 test: true,
                 instructions_tried: data.instructionsTried === true,
                 remaining_today: data.remainingToday,
