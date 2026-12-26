@@ -858,6 +858,24 @@ const productTools = [
         },
     }),
     tool({
+        name: 'set_offer_pair',
+        title: 'Deuxieme offre (autre produit)',
+        destructive: true,
+        description: "Produit a une seule offre : deuxieme produit montre a cote (pack <-> produit seul), pour que la cliente choisisse entre les deux. Selma en propose un a la synchro (get_product > offerPair, statut suggested) ; il ne s'affiche qu'une fois valide. status : validated (afficher), dismissed (ne plus proposer), suggested.",
+        props: {
+            id,
+            other_product_id: { type: 'string', minLength: 1, maxLength: 60, description: 'Deuxieme produit (productId de list_products)' },
+            self_label: { type: 'string', minLength: 1, maxLength: 30, description: 'Benefice de ce produit sur sa carte (ex. Action complete)' },
+            other_label: { type: 'string', minLength: 1, maxLength: 30, description: 'Benefice du deuxieme produit (ex. Hydratation)' },
+            status: { type: 'string', enum: ['suggested', 'validated', 'dismissed'], description: 'Statut' },
+        },
+        required: ['id', 'other_product_id', 'self_label', 'other_label', 'status'],
+        run: async (a) => {
+            const offerPair = { productId: a.other_product_id, selfLabel: a.self_label, otherLabel: a.other_label, status: a.status };
+            return { id: a.id, offerPair: (await saveProduct(a.id, 'product', { offerPair }))?.offerPair ?? null };
+        },
+    }),
+    tool({
         name: 'import_quantity_offers',
         title: 'Reprendre les offres WideBundle',
         destructive: true,
