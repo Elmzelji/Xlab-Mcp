@@ -952,13 +952,22 @@ const visibilityTools = [
     tool({
         name: 'get_visibility_report',
         title: 'Visibilite IA',
-        description: 'Audit Visibilite IA : score de la boutique et des produits, points a corriger par priorite, questions de clients sans reponse, etat de la publication sur la boutique.',
+        description: 'Audit Visibilite IA : score de la boutique et des produits, points a corriger par priorite, questions de clients sans reponse, etat de la publication sur la boutique. faq_on_shop dit si la FAQ est vraiment visible (ok, missing, unknown) : sans elle, le score n est que le contenu pret (score_note).',
         props: { product_limit: { type: 'integer', minimum: 0, maximum: 100, description: "Produits detailles (20 par defaut, les moins bien notes d'abord)" } },
         run: async (a) => {
             const [audit, shop] = await Promise.all([bot('get', `visibility/${ME}`), call('get', 'shopify/visibility')]);
             const products: Json[] = [...(audit.products ?? [])].sort((x, y) => (x.score ?? 0) - (y.score ?? 0));
+            const publication: Json = unwrap(shop) ?? {};
+            // FAQ visible sur la boutique ? ok | missing | unknown (jamais « missing » sans verification possible).
+            const faqOnShop = publication.block_state ?? (publication.block === 'found' ? 'ok' : publication.block === 'missing' ? 'missing' : 'unknown');
             return {
                 ...audit,
+                faq_on_shop: faqOnShop,
+                score_note: faqOnShop === 'ok'
+                    ? `Score ${audit.score}/100, FAQ visible sur la boutique.`
+                    : faqOnShop === 'missing'
+                        ? `FAQ pas encore visible sur la boutique (bloc absent du theme). Contenu pret : ${audit.score}/100.`
+                        : `Verification impossible (boutique protegee ou injoignable). Contenu pret : ${audit.score}/100.`,
                 products_total: products.length,
                 products: products.slice(0, a.product_limit ?? 20).map((p) => ({
                     id: p.id,
@@ -970,7 +979,7 @@ const visibilityTools = [
                     pending: p.pending?.length ?? 0,
                     description_check: p.descriptionCheck ?? null,
                 })),
-                publication: unwrap(shop),
+                publication,
             };
         },
     }),
